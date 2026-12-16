@@ -1,84 +1,129 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Html } from "@react-three/drei";
+import { prefersReducedMotion } from "@/lib/utils";
 
+type ArtifactVariant = "prism" | "signal";
 
-function Artifact() {
-    const meshRef = useRef<THREE.Mesh>(null);
-  // NEW: A reference to our custom shader material
-  const materialRef = useRef<THREE.ShaderMaterial>(null);
-  
-  // 1. Standard React state!
-  const [hovered, setHover] = useState(false);
-  const [clicked, setClick] = useState(false);
+function Artifact({
+  variant,
+  reducedMotion,
+  onVariantChange,
+}: {
+  variant: ArtifactVariant;
+  reducedMotion: boolean;
+  onVariantChange: () => void;
+}) {
+  const assemblyRef = useRef<THREE.Group>(null);
+  const coreRef = useRef<THREE.Mesh>(null);
+  const [hovered, setHovered] = useState(false);
 
-  // 2. The Animation Loop
-    useFrame((state, delta) => {
-    if (meshRef.current) {
-      const spinSpeed = hovered ? 2.0 : 0.5;
-      meshRef.current.rotation.x += delta * spinSpeed;
-      meshRef.current.rotation.y += delta * spinSpeed;
+  useFrame((state, delta) => {
+    if (reducedMotion) return;
 
-      const targetScale = hovered ? 1.2 : 1.0;
-      meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
-    }
-    
-    // NEW: Pass the current time from React into our GPU Shader
-    if (materialRef.current) {
-      materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
-    }
+    const assembly = assemblyRef.current;
+    const core = coreRef.current;
+    if (!assembly || !core) return;
+
+    const time = state.clock.elapsedTime;
+    assembly.rotation.y += delta * (hovered ? 0.45 : 0.14);
+    assembly.rotation.x = Math.sin(time * 0.4) * 0.08;
+    assembly.position.y = Math.sin(time * 0.8) * 0.1;
+    core.scale.setScalar(
+      THREE.MathUtils.damp(core.scale.x, hovered ? 1.08 : 1, 8, delta),
+    );
   });
 
-    return (
-    // 1. Wrap everything in a Group!
-    <group>
-      
-      {/* 2. The Mesh (This is the ONLY thing spinning because our meshRef is attached here) */}
-      <mesh 
-        ref={meshRef}
-        onPointerOver={() => setHover(true)}
-        onPointerOut={() => setHover(false)}
-        onClick={() => setClick(!clicked)}
+  return (
+    <group ref={assemblyRef}>
+      <mesh
+        ref={coreRef}
+        onPointerOver={() => setHovered(true)}
+        onPointerOut={() => setHovered(false)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onVariantChange();
+        }}
       >
-        {clicked ? (
-          <icosahedronGeometry args={[1.8, 0]} />
+        {variant === "prism" ? (
+          <octahedronGeometry args={[1.25, 0]} />
         ) : (
-          <octahedronGeometry args={[2, 0]} />
+          <icosahedronGeometry args={[1.25, 0]} />
         )}
-        
-        <shaderMaterial
-          // ... (keep your shader code exactly as it is) ...
+        <meshStandardMaterial
+          color="#dc2626"
+          flatShading
+          metalness={0.18}
+          roughness={0.34}
         />
       </mesh>
 
-      {/* 3. The HTML is now OUTSIDE the rotating mesh, but safely inside the Group */}
-      {hovered && (
-        <Html 
-          position={[2.5, 0, 0]} 
-          center 
-        >
-          <div className="bg-black text-white px-4 py-2 border-2 border-white font-manga text-2xl uppercase tracking-widest whitespace-nowrap">
-            Skill: WebGL
-          </div>
-        </Html>
-      )}
+      <mesh rotation={[0.8, 0.2, 0.35]}>
+        <torusGeometry args={[1.85, 0.025, 8, 96]} />
+        <meshStandardMaterial color="#111111" roughness={0.55} />
+      </mesh>
 
+      <mesh position={[1.85, 0.9, -0.15]} rotation={[0.4, 0.3, 0.7]}>
+        <boxGeometry args={[0.42, 0.58, 0.12]} />
+        <meshStandardMaterial color="#f8f9fa" roughness={0.72} />
+      </mesh>
+
+      <mesh position={[-1.95, -0.75, 0.2]} rotation={[0.4, 0.5, 0.2]}>
+        <dodecahedronGeometry args={[0.3, 0]} />
+        <meshStandardMaterial color="#111111" flatShading roughness={0.5} />
+      </mesh>
+
+      <mesh position={[0.4, 1.75, 0.1]}>
+        <sphereGeometry args={[0.16, 20, 20]} />
+        <meshStandardMaterial color="#dc2626" roughness={0.4} />
+      </mesh>
+
+      <mesh position={[-1.25, 1.3, -0.25]} rotation={[0.2, 0.4, 0.6]}>
+        <boxGeometry args={[0.2, 0.2, 0.2]} />
+        <meshStandardMaterial color="#111111" roughness={0.6} />
+      </mesh>
     </group>
   );
 }
 
-// ... keep your export function FloatingArtifact() { ... } down here exactly as it was!
-// 2. We create the Canvas (the portal to the 3D world)
-export function FloatingArtifact() {
+export function FloatingArtifact({
+  variant,
+  onVariantChange,
+}: {
+  variant: ArtifactVariant;
+  onVariantChange: () => void;
+}) {
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setReducedMotion(mediaQuery.matches);
+
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+
+    return () => mediaQuery.removeEventListener("change", updatePreference);
+  }, []);
+
   return (
-    // The Canvas will automatically stretch to fill its parent HTML container
-    <Canvas>
-      <ambientLight intensity={1} />
-      <directionalLight position={[2, 2, 2]} />
-      <Artifact />
+    <Canvas
+      aria-hidden="true"
+      camera={{ position: [0, 0, 7.4], fov: 38 }}
+      dpr={[1, 1.5]}
+      frameloop={reducedMotion ? "demand" : "always"}
+      gl={{ alpha: true, antialias: true }}
+      style={{ position: "absolute", inset: 0, height: "100%", width: "100%" }}
+    >
+      <ambientLight intensity={1.5} />
+      <directionalLight intensity={2.5} position={[3, 4, 5]} />
+      <pointLight color="#dc2626" intensity={8} position={[-3, -1, 3]} />
+      <Artifact
+        variant={variant}
+        reducedMotion={reducedMotion}
+        onVariantChange={onVariantChange}
+      />
     </Canvas>
   );
 }

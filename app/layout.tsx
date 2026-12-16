@@ -7,7 +7,20 @@ const oswald = Oswald({ subsets: ["latin"], variable: "--font-oswald" });
 
 export const metadata: Metadata = {
   title: "Jayanth | Developer Portfolio",
-  description: "A creative developer portfolio.",
+  description:
+    "Explore the portfolio of Jayanth Bandameedi, a software developer building full-stack, machine-learning, and interactive web experiences.",
+  openGraph: {
+    title: "Jayanth | Developer Portfolio",
+    description:
+      "Full-stack development, machine learning, and interactive web experiences by Jayanth Bandameedi.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Jayanth | Developer Portfolio",
+    description:
+      "Full-stack development, machine learning, and interactive web experiences by Jayanth Bandameedi.",
+  },
 };
 
 export default function RootLayout({

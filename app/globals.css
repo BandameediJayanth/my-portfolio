@@ -5,7 +5,74 @@
   --font-manga: var(--font-oswald);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 @utility bg-halftone {
   background-image: radial-gradient(#d1d5db 1.5px, transparent 1.5px);
   background-size: 8px 8px;
+}
+
+@utility bg-ink-wash {
+  background-image:
+    radial-gradient(ellipse at 72% 82%, rgba(217, 119, 6, 0.24), transparent 52%),
+    linear-gradient(145deg, #161618 0%, #070709 72%);
+}
+
+@utility bg-night-ink {
+  background-image:
+    radial-gradient(ellipse at 76% 34%, rgba(245, 158, 11, 0.1), transparent 36%),
+    radial-gradient(ellipse at 18% 78%, rgba(220, 38, 38, 0.12), transparent 38%),
+    linear-gradient(128deg, #070709 0%, #111418 54%, #09090b 100%);
+}
+
+@utility bg-ink-sparks {
+  background-image:
+    radial-gradient(circle at 12% 22%, rgba(252, 211, 77, 0.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 29% 68%, rgba(252, 211, 77, 0.5) 0 1px, transparent 2px),
+    radial-gradient(circle at 64% 18%, rgba(252, 211, 77, 0.65) 0 1px, transparent 2px),
+    radial-gradient(circle at 83% 72%, rgba(252, 211, 77, 0.55) 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 38%, rgba(252, 211, 77, 0.75) 0 1px, transparent 2px);
+}
+
+@keyframes ink-stroke-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ink-draw-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: ink-stroke-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ink-draw-path--late {
+  animation-delay: 0.16s;
+}
+
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .ink-draw-path,
+  .ink-draw-path--late {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
